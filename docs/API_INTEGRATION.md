@@ -5,8 +5,9 @@ This frontend connects to `resume-api` and loads data at runtime.
 ## Endpoints
 
 - `GET /resume` — profile, about, experience, skills, education, portfolio, contact, and social links.
-- `GET /resume/dev-stats` — GitHub aggregated activity (commits, merged PRs, languages, per-user status).
-  - Stats UI includes anonymized repo references (`top_repos_recent`) to avoid exposing full repository names/ownership details.
+- `GET /resume/dev-stats` — GitHub + GitLab aggregated activity (commits, merged PRs, languages, per-user status, `metrics_by_user`, optional `errors` and `recent_activity`).
+  - The site calls this endpoint without `pid` (stats are global, not variant-specific).
+  - Stats UI includes anonymized repo references (`top_repos_recent`) and falls back to `recent_activity` when top repos cannot be computed.
 - `GET /resume/pdf` — download a generated resume adapted to the active `pid` variant.
 
 Implementation lives in `assets/js/custom-v2.js`:
