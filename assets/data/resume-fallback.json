@@ -308,14 +308,14 @@
     "awards": [
         {
             "kind": "hackathon",
-            "title": "Hackoween 2026 — 1st Place",
+            "title": "Hackoween 2026 — 1st Place · Vampire Hunters",
             "recognition_from": "Cost-reduction hackathon",
             "organization": "Revolution Parts",
             "year": "2026",
             "description": "With a teammate, built \"Vampire Hunters: Cost Reduction Levers\": seven cost-reduction levers across AWS, Cloudflare, and Datadog. Took the project to production and delivered six-figure annual infrastructure savings, measured above the estimate presented at the hackathon.",
             "link": "",
             "media": null,
-            "pdf_label": "Hackoween 2026 — 1st Place (six-figure annual infrastructure savings)",
+            "pdf_label": "Hackoween 2026 — 1st Place · Vampire Hunters (six-figure annual infrastructure savings)",
             "show_in_pdf": true,
             "show_in_site": true
         },
