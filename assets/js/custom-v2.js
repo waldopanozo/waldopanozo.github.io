@@ -714,6 +714,84 @@
         }).join('');
       }
 
+      function formatDevStatsAccountLabel(username, statusInfo) {
+        var platform = (statusInfo && statusInfo.platform) || '';
+        if (username.indexOf('gitlab:') === 0) {
+          return 'GitLab @' + username.slice(7);
+        }
+        if (platform === 'gitlab') {
+          return 'GitLab @' + username;
+        }
+        return 'GitHub @' + username;
+      }
+
+      function getDevStatsUserMetrics(username, metricsByUser) {
+        if (!metricsByUser || typeof metricsByUser !== 'object') {
+          return null;
+        }
+        if (metricsByUser[username]) {
+          return metricsByUser[username];
+        }
+        return null;
+      }
+
+      function buildDevStatsSyncNotes(stats) {
+        if (!stats || stats.metrics_status === 'ok') {
+          return '';
+        }
+
+        var notes = [];
+        var windowDays = Number(stats.window_days || 90);
+        var metricsByUser = stats.metrics_by_user || {};
+        var githubUsers = Array.isArray(stats.usernames) ? stats.usernames.length : 0;
+        var scanned = Number(stats.repos_scanned || 0);
+
+        if (githubUsers > 0 && scanned > 0 && scanned <= githubUsers * 200) {
+          notes.push('Each GitHub profile sync is capped at about 200 repositories in the Resume API; additional repos are not included until that limit is raised server-side.');
+        }
+
+        var errors = Array.isArray(stats.errors) ? stats.errors : [];
+        var seenMessages = {};
+        errors.forEach(function(errorItem) {
+          var message = String((errorItem && errorItem.message) || '').trim();
+          if (!message || seenMessages[message]) {
+            return;
+          }
+          seenMessages[message] = true;
+          notes.push(message);
+        });
+
+        Object.keys(metricsByUser).forEach(function(username) {
+          var mergedWindow = Number((metricsByUser[username] || {}).merged_prs_last_window || 0);
+          var statusInfo = (stats.metrics_status_by_user || {})[username] || {};
+          if (statusInfo.status !== 'ok' && mergedWindow === 0 && String((metricsByUser[username] || {}).platform || '') === 'github') {
+            notes.push('Merged PR counts for @' + username + ' may be missing from the last ' + windowDays + '-day sync even though lifetime totals still include cached history.');
+          }
+        });
+
+        var uniqueNotes = [];
+        var seen = {};
+        notes.forEach(function(note) {
+          if (!seen[note]) {
+            seen[note] = true;
+            uniqueNotes.push(note);
+          }
+        });
+
+        if (!uniqueNotes.length) {
+          return '';
+        }
+
+        return (
+          '<div class="devstats-sync-notes" role="note">' +
+            '<p class="devstats-sync-notes-title">Coverage notes</p>' +
+            '<ul>' + uniqueNotes.map(function(note) {
+              return '<li>' + escapeHtml(note) + '</li>';
+            }).join('') + '</ul>' +
+          '</div>'
+        );
+      }
+
       function renderDevStats(stats) {
         var cardsContainer = document.querySelector('[data-dev-stats-cards]');
         var metaContainer = document.querySelector('[data-dev-stats-meta]');
@@ -736,10 +814,14 @@
         }
 
         var metrics = stats.metrics || {};
-        var totalCommitsTracked = Number(metrics.commits_total_tracked || metrics.commits_last_window || 0);
+        var windowDays = Number(stats.window_days || 90);
+        var totalCommitsTracked = Number(metrics.commits_total_tracked || 0);
         var totalCommitsWindow = Number(metrics.commits_last_window || 0);
-        var totalMergedPrs = Number(metrics.merged_prs_total_tracked || metrics.merged_prs_last_window || 0);
+        var mergedPrsWindow = Number(metrics.merged_prs_last_window || 0);
+        var mergedPrsTracked = Number(metrics.merged_prs_total_tracked || mergedPrsWindow || 0);
         var reposScanned = Number(stats.repos_scanned || 0);
+        var privateReposScanned = Number(stats.private_repos_scanned || 0);
+        var metricsByUser = stats.metrics_by_user || {};
         var generatedAt = stats.generated_at ? new Date(stats.generated_at) : null;
         var trackingStartedAt = stats.tracking_started_at ? new Date(stats.tracking_started_at) : null;
         var generatedAtText = generatedAt && !isNaN(generatedAt.getTime())
@@ -750,18 +832,24 @@
           : '';
         var globalStatus = stats.metrics_status || 'ok';
         var statusClass = globalStatus === 'ok' ? 'dev-stats-badge--ok' : 'dev-stats-badge--warn';
+        var sourceLabel = stats.source ? String(stats.source).replace(/\+/g, ' + ') : 'GitHub';
 
         metaContainer.innerHTML =
           '<span class="dev-stats-badge ' + statusClass + '">Status: ' + escapeHtml(globalStatus.toUpperCase()) + '</span>' +
           '<span class="dev-stats-updated">Updated: ' + escapeHtml(generatedAtText) + '</span>' +
+          '<span class="dev-stats-updated">Sources: ' + escapeHtml(sourceLabel) + '</span>' +
           (trackingStartedText
             ? '<span class="dev-stats-updated">Tracking since: ' + escapeHtml(trackingStartedText) + '</span>'
-            : '');
+            : '') +
+          buildDevStatsSyncNotes(stats);
 
+        var reposNote = privateReposScanned > 0
+          ? privateReposScanned + ' private repos included'
+          : 'Public and private repos when token scopes allow';
         cardsContainer.innerHTML =
-          '<div class="col-lg-4 col-md-6"><div class="devstats-card"><h3>Commits tracked</h3><p class="devstats-value">' + totalCommitsTracked + '</p><p class="devstats-card-note">Last ' + Number(stats.window_days || 90) + ' days: ' + totalCommitsWindow + '</p></div></div>' +
-          '<div class="col-lg-4 col-md-6"><div class="devstats-card"><h3>Merged PRs tracked</h3><p class="devstats-value">' + totalMergedPrs + '</p></div></div>' +
-          '<div class="col-lg-4 col-md-6"><div class="devstats-card"><h3>Repos Scanned</h3><p class="devstats-value">' + reposScanned + '</p></div></div>';
+          '<div class="col-lg-4 col-md-6"><div class="devstats-card"><h3>Recent commits</h3><p class="devstats-value">' + totalCommitsWindow + '</p><p class="devstats-card-note">Last ' + windowDays + ' days · Lifetime tracked: ' + totalCommitsTracked + '</p></div></div>' +
+          '<div class="col-lg-4 col-md-6"><div class="devstats-card"><h3>Recent merged PRs</h3><p class="devstats-value">' + mergedPrsWindow + '</p><p class="devstats-card-note">Last ' + windowDays + ' days · Lifetime tracked: ' + mergedPrsTracked + '</p></div></div>' +
+          '<div class="col-lg-4 col-md-6"><div class="devstats-card"><h3>Repos scanned</h3><p class="devstats-value">' + reposScanned + '</p><p class="devstats-card-note">' + escapeHtml(reposNote) + '</p></div></div>';
 
         var languages = metrics.languages_by_bytes || {};
         var languageEntries = Object.keys(languages).map(function(name) {
@@ -828,21 +916,52 @@
             var userStatus = statusInfo.status || 'ok';
             var userErrors = Number(statusInfo.error_count || 0);
             var userStatusClass = userStatus === 'ok' ? 'devstats-user--ok' : (userStatus === 'error' ? 'devstats-user--error' : 'devstats-user--partial');
-            var displayName = username.indexOf('gitlab:') === 0
-              ? 'gitlab/@' + username.slice(7)
-              : '@' + username;
+            var displayName = formatDevStatsAccountLabel(username, statusInfo);
+            var userMetrics = getDevStatsUserMetrics(username, metricsByUser) || {};
+            var userRepos = Number(userMetrics.repos_scanned || 0);
+            var userCommitsWindow = Number(userMetrics.commits_last_window || 0);
+            var userMergedWindow = Number(userMetrics.merged_prs_last_window || 0);
+            var detailParts = [];
+            if (userRepos) {
+              detailParts.push(userRepos + ' repos');
+            }
+            if (userCommitsWindow) {
+              detailParts.push(userCommitsWindow + ' commits (' + windowDays + 'd)');
+            }
+            if (userMergedWindow) {
+              detailParts.push(userMergedWindow + ' merged PRs (' + windowDays + 'd)');
+            }
+            var detailHtml = detailParts.length
+              ? '<span class="devstats-user-detail">' + escapeHtml(detailParts.join(' · ')) + '</span>'
+              : '';
             return (
               '<div class="devstats-user ' + userStatusClass + '">' +
-                '<span class="devstats-user-name">' + escapeHtml(displayName) + '</span>' +
+                '<div class="devstats-user-main">' +
+                  '<span class="devstats-user-name">' + escapeHtml(displayName) + '</span>' +
+                  detailHtml +
+                '</div>' +
                 '<span class="devstats-user-state">' + escapeHtml(userStatus) + (userErrors ? ' (' + userErrors + ' errors)' : '') + '</span>' +
               '</div>'
             );
           }).join('');
         }
 
-        var topRepos = Array.isArray(metrics.top_repos_recent) ? metrics.top_repos_recent : [];
+        var topRepos = Array.isArray(metrics.top_repos_recent) ? metrics.top_repos_recent.slice() : [];
+        var recentActivity = Array.isArray(stats.recent_activity) ? stats.recent_activity : [];
+        if (!topRepos.length && recentActivity.length) {
+          topRepos = recentActivity.map(function(activityItem, index) {
+            return {
+              repo_ref: String((activityItem && activityItem.repo_ref) || ('Activity ' + (index + 1))),
+              commits_last_window: 0,
+              activity_type: String((activityItem && activityItem.type) || ''),
+            };
+          });
+        }
         if (!topRepos.length) {
-          topReposContainer.innerHTML = '<p class="devstats-empty">No anonymized repo references available.</p>';
+          var topReposMessage = globalStatus === 'partial'
+            ? 'No anonymized repo references in the latest sync. Commit totals and languages may still use cached Resume API data; check coverage notes above.'
+            : 'No anonymized repo references available.';
+          topReposContainer.innerHTML = '<p class="devstats-empty">' + escapeHtml(topReposMessage) + '</p>';
         } else {
           var maxTopRepoCommits = topRepos.reduce(function(max, repoItem) {
             var commits = Number((repoItem || {}).commits_last_window || 0);
@@ -859,21 +978,34 @@
             cleanedRepoRef = cleanedRepoRef.replace(/^Repo\s+\d+\s*-\s*/i, '').trim();
             var repoRef = escapeHtml(cleanedRepoRef || rawRepoRef);
             var repoCommits = Number(repoItem.commits_last_window || 0);
+            var activityType = String(repoItem.activity_type || '').trim();
             var pct = maxTopRepoCommits > 0 ? Math.max(4, Math.round((repoCommits / maxTopRepoCommits) * 100)) : 0;
+            var valueHtml = repoCommits > 0
+              ? '<strong class="devstats-top-repo-value">' + repoCommits + ' commits</strong>'
+              : (activityType
+                ? '<strong class="devstats-top-repo-value">' + escapeHtml(activityType) + '</strong>'
+                : '');
+            var barHtml = repoCommits > 0
+              ? '<div class="devstats-top-repo-bar"><span style="width:' + pct + '%;"></span></div>'
+              : '';
             return (
               '<div class="devstats-top-repo">' +
                 '<div class="devstats-top-repo-head">' +
                   '<span class="devstats-top-repo-ref">' + repoRef + '</span>' +
-                  '<strong class="devstats-top-repo-value">' + repoCommits + ' commits</strong>' +
+                  valueHtml +
                 '</div>' +
-                '<div class="devstats-top-repo-bar"><span style="width:' + pct + '%;"></span></div>' +
+                barHtml +
               '</div>'
             );
           }).join('');
         }
 
         var commitsByDay = metrics.commits_by_day || {};
-        renderCommitsTrendChart(commitsChartContainer, commitsByDay, stats.tracking_started_at || '');
+        var trendBuckets = {
+          byYear: metrics.commits_by_year || {},
+          byMonth: metrics.commits_by_month || {},
+        };
+        renderCommitsTrendChart(commitsChartContainer, commitsByDay, stats.tracking_started_at || '', trendBuckets);
       }
 
       function renderOssContributions(payload) {
@@ -923,7 +1055,49 @@
           '</div>';
       }
 
-      function aggregateCommitsTrend(commitsByDay, granularity) {
+      function trendItemsFromPrecomputed(precomputed, granularity) {
+        if (!precomputed || typeof precomputed !== 'object') {
+          return null;
+        }
+
+        var map = granularity === 'year' ? precomputed.byYear : (granularity === 'month' ? precomputed.byMonth : null);
+        if (!map || typeof map !== 'object') {
+          return null;
+        }
+
+        var keys = Object.keys(map).filter(function(key) {
+          return Number(map[key] || 0) > 0;
+        }).sort();
+
+        if (!keys.length) {
+          return null;
+        }
+
+        return keys.map(function(key) {
+          var label = key;
+          if (granularity === 'month') {
+            var parts = key.split('-');
+            if (parts.length >= 2) {
+              label = parts[1] + '/' + parts[0];
+            }
+          }
+          return {
+            key: key,
+            label: label,
+            value: Number(map[key] || 0),
+          };
+        });
+      }
+
+      function aggregateCommitsTrend(commitsByDay, granularity, precomputed) {
+        var fromApi = trendItemsFromPrecomputed(precomputed, granularity);
+        if (fromApi && fromApi.length) {
+          if (granularity === 'month') {
+            return fromApi.slice(-18);
+          }
+          return fromApi;
+        }
+
         var buckets = {};
         Object.keys(commitsByDay).forEach(function(dayKey) {
           var count = Number(commitsByDay[dayKey] || 0);
@@ -993,7 +1167,7 @@
         return items;
       }
 
-      function renderCommitsTrendChart(container, commitsByDay, trackingStartedAt) {
+      function renderCommitsTrendChart(container, commitsByDay, trackingStartedAt, precomputed) {
         if (!container) {
           return;
         }
@@ -1003,7 +1177,7 @@
         container.dataset.trackingStartedAt = trackingStartedAt || '';
 
         function paintChart(granularity) {
-          var items = aggregateCommitsTrend(commitsByDay, granularity);
+          var items = aggregateCommitsTrend(commitsByDay, granularity, precomputed);
           var maxCommits = items.reduce(function(max, item) {
             return item.value > max ? item.value : max;
           }, 0);
@@ -1348,7 +1522,7 @@
       }
 
       function fetchDevStats() {
-        return requestJson(apiBase + withPid('/resume/dev-stats'), {
+        return requestJson(apiBase + '/resume/dev-stats', {
           headers: { 'Accept': 'application/json' },
           cache: 'no-store',
         }).catch(function(error) {
