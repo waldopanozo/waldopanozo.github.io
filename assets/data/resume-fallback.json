@@ -42,7 +42,7 @@
             },
             {
                 "title": "Hackathon Wins",
-                "description": "Two-time Revolution Parts hackathon winner for caching and AI initiatives.",
+                "description": "Five company hackathons at Revolution Parts, four with awards: 1st place at Hackoween 2026 (cost reduction, six-figure annual infrastructure savings), Overall + People's Choice at the Q2 2025 hackathon (CartMind), 2nd place at AI-migo 2026, and an awarded project at the 2025 GMV performance hackathon.",
                 "icon": "fa-trophy"
             },
             {
@@ -127,7 +127,7 @@
         {
             "company": "Revolution Parts",
             "location": "Canada / USA (Assuresoft Paraguay)",
-            "period": "January 2023 – Present",
+            "period": "December 2023 – Present",
             "timeline_label": "2023 - Present",
             "roles": [
                 {
@@ -136,7 +136,10 @@
                     "highlights": [
                         "Launched a new multi-tenant vehicle search experience showcased at SEMA 2025.",
                         "Improved GMV conversions by 13.7% through SEO and analytics instrumentation.",
-                        "Won company hackathon twice by delivering caching optimizations and AI tooling."
+                        "Won 1st place at Hackoween 2026 with cost-reduction levers across AWS, Cloudflare, and Datadog, delivering six-figure annual infrastructure savings after a production rollout coordinated across six teams; also Overall + People's Choice winner (Q2 2025) and 2nd place (AI-migo 2026).",
+                        "Delivered 530+ pull requests (420+ merged) across 18 repositories spanning the webstore, checkout, shared PHP libraries, batch jobs, and Terraform infrastructure.",
+                        "Brought the storefront to 100% on a major OEM accessibility audit.",
+                        "Supported production reliability as Dev On-Call and Support Hero, resolving P1 incidents and leading triage of checkout latency."
                     ]
                 },
                 {
@@ -305,28 +308,55 @@
     "awards": [
         {
             "kind": "hackathon",
-            "title": "Revolution Parts Hackathon Winner",
-            "recognition_from": "Caching optimization track",
+            "title": "Hackoween 2026 — 1st Place",
+            "recognition_from": "Cost-reduction hackathon",
             "organization": "Revolution Parts",
-            "year": "2024",
-            "description": "Delivered a caching strategy that reduced GMV page load time by 57%, winning the company hackathon.",
+            "year": "2026",
+            "description": "With a teammate, built \"Vampire Hunters: Cost Reduction Levers\": seven cost-reduction levers across AWS, Cloudflare, and Datadog. Took the project to production and delivered six-figure annual infrastructure savings, measured above the estimate presented at the hackathon.",
             "link": "",
-            "media": {
-                "type": "youtube",
-                "url": ""
-            },
-            "show_in_pdf": true
+            "media": null,
+            "pdf_label": "Hackoween 2026 — 1st Place (six-figure annual infrastructure savings)",
+            "show_in_pdf": true,
+            "show_in_site": true
         },
         {
             "kind": "hackathon",
-            "title": "Revolution Parts Hackathon Winner",
-            "recognition_from": "AI product imagery search",
+            "title": "AI-migo Hackathon 2026 — 2nd Place",
+            "recognition_from": "R&D AI hackathon",
             "organization": "Revolution Parts",
-            "year": "2025",
-            "description": "Built an AI assistant to search product imagery across the catalog; second hackathon win at Revolution Parts.",
+            "year": "2026",
+            "description": "Team placed 2nd in the AI-migo hackathon: integrated a high-performance GLB 3D viewer on Product Detail Pages with intuitive UX, and built a new image-to-3D rendering service.",
             "link": "",
             "media": null,
-            "show_in_pdf": true
+            "pdf_label": "AI-migo Hackathon 2026 — 2nd Place (3D PDP + image-to-3D service)",
+            "show_in_pdf": true,
+            "show_in_site": true
+        },
+        {
+            "kind": "hackathon",
+            "title": "Q2 Hackathon 2025 — Overall Winner & People's Choice",
+            "recognition_from": "CartMind (team project)",
+            "organization": "Revolution Parts",
+            "year": "2025",
+            "description": "Team CartMind won both the judges' Overall award and the People's Choice vote — the only team to win both.",
+            "link": "",
+            "media": null,
+            "pdf_label": "Q2 Hackathon 2025 — Overall Winner & People's Choice (CartMind)",
+            "show_in_pdf": true,
+            "show_in_site": true
+        },
+        {
+            "kind": "hackathon",
+            "title": "GMV Performance Hackathon 2025 — Awarded Project",
+            "recognition_from": "Site-speed hackathon",
+            "organization": "Revolution Parts",
+            "year": "2025",
+            "description": "Built \"Minesweeper\" solo: a query-caching and memoization approach to improve webstore performance. The project received a cash award.",
+            "link": "",
+            "media": null,
+            "pdf_label": "GMV Performance Hackathon 2025 — Awarded Project (query caching & memoization)",
+            "show_in_pdf": true,
+            "show_in_site": true
         },
         {
             "kind": "recognition",
@@ -337,7 +367,8 @@
             "description": "Led end-to-end delivery of the multi-tenant vehicle search experience showcased at SEMA 2025.",
             "link": "",
             "media": null,
-            "show_in_pdf": true
+            "show_in_pdf": true,
+            "show_in_site": true
         }
     ],
     "skills": {
@@ -363,7 +394,9 @@
                 "Laravel",
                 "Django",
                 "React",
-                "React Native"
+                "React Native",
+                "PHPUnit",
+                "PHPStan"
             ]
         },
         "databases": {
@@ -470,6 +503,30 @@
                     "Technical Analysis",
                     "Risk Management",
                     "PostgreSQL Analytics"
+                ]
+            },
+            "Cloud, Performance & Cost Optimization": {
+                "icon": "fa fa-cloud",
+                "items": [
+                    "AWS (EKS/Kubernetes, Aurora, S3)",
+                    "Cloudflare (WAF, caching)",
+                    "nginx / PHP-FPM",
+                    "Terraform",
+                    "Redis caching",
+                    "Core Web Vitals (LCP/FCP/CLS)",
+                    "Cloud cost optimization",
+                    "Datadog (APM, logs, RUM)"
+                ]
+            },
+            "Reliability & Operations": {
+                "icon": "fa fa-heartbeat",
+                "items": [
+                    "PagerDuty",
+                    "Incident response",
+                    "Root cause analysis",
+                    "Runbooks & rollback plans",
+                    "Production hotfixes",
+                    "Dev On-Call"
                 ]
             }
         }
