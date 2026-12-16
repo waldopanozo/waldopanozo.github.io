@@ -272,6 +272,46 @@
         return url.charAt(0) === '/' ? apiBase + url : apiBase + '/' + url;
       }
 
+      /**
+       * Applies optional site_media from GET /resume (managed in resume-api /manage/).
+       * Falls back to static assets in index.html when fields are empty or API is down.
+       */
+      function applySiteMedia(siteMedia) {
+        if (!siteMedia || typeof siteMedia !== 'object') {
+          return;
+        }
+
+        var hero = siteMedia.hero_avatar || {};
+        var heroPrimary = resolveMediaUrl(String(hero.url || '').trim());
+        var heroFallback = resolveMediaUrl(String(hero.fallback_url || '').trim());
+        if (heroPrimary || heroFallback) {
+          var heroPicture = document.querySelector('.hero-photo picture');
+          if (heroPicture) {
+            var webpSource = heroPicture.querySelector('source[type="image/webp"]');
+            var heroImg = heroPicture.querySelector('img');
+            if (webpSource && heroPrimary) {
+              webpSource.srcset = heroPrimary;
+            }
+            if (heroImg) {
+              heroImg.src = heroFallback || heroPrimary || heroImg.getAttribute('src');
+            }
+          }
+        }
+
+        var aboutUrl = resolveMediaUrl(String((siteMedia.about_photo || {}).url || '').trim());
+        if (aboutUrl) {
+          var aboutImg = document.querySelector('.about-photo');
+          if (aboutImg) {
+            aboutImg.src = aboutUrl;
+          }
+        }
+
+        var placeholderUrl = resolveMediaUrl(String((siteMedia.portfolio_placeholder || {}).url || '').trim());
+        if (placeholderUrl) {
+          PORTFOLIO_NO_IMAGE = placeholderUrl;
+        }
+      }
+
       function renderAwardMedia(media) {
         if (!media || typeof media !== 'object') {
           return '';
@@ -1560,6 +1600,7 @@
           sendVariantAnalyticsPageView(activeVariantMeta);
           updateCanonicalUrl();
           applyVariantTheme(data._variant || null);
+          applySiteMedia(data.site_media || null);
           hydrateProfile(data.profile || {});
           hydrateAbout(data.about || {});
           renderExperience(data.experience || []);
