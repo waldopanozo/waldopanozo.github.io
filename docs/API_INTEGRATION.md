@@ -4,7 +4,7 @@ This frontend connects to `resume-api` and loads data at runtime.
 
 ## Endpoints
 
-- `GET /resume` — profile, about, experience, skills, education, portfolio, contact, and social links.
+- `GET /resume` — profile, about, experience, skills, education, portfolio, contact, social links, and optional **`site_media`** (hero avatar, About photo, portfolio placeholder URLs managed from resume-api `/manage/` → Site media).
 - `GET /resume/dev-stats` — GitHub + GitLab aggregated activity (commits, merged PRs, languages, per-user status, `metrics_by_user`, optional `errors` and `recent_activity`).
   - The site calls this endpoint without `pid` (stats are global, not variant-specific).
   - Stats UI includes anonymized repo references (`top_repos_recent`) and falls back to `recent_activity` when top repos cannot be computed.
@@ -12,7 +12,7 @@ This frontend connects to `resume-api` and loads data at runtime.
 
 Implementation lives in `assets/js/custom-v2.js`:
 
-- `fetchResume()` hydrates all main sections.
+- `fetchResume()` hydrates all main sections. `applySiteMedia()` updates hero/about images and the portfolio placeholder when `site_media` is present; otherwise the static files in `index.html` and `PORTFOLIO_NO_IMAGE` defaults remain.
 - `fetchDevStats()` hydrates the **Developer Activity Stats** section.
 - If `/resume` is temporarily unavailable, the site falls back to `assets/data/resume-fallback.json`.
 
