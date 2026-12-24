@@ -1490,6 +1490,318 @@
         });
       }
 
+      var GA4_SECTION_NAMES = {
+        home: 'Hero',
+        about: 'About',
+        experience: 'Experience',
+        awards: 'Awards',
+        skills: 'Skills',
+        'dev-stats': 'Dev Stats',
+        education: 'Education',
+        portfolio: 'Portfolio',
+        contact: 'Contact',
+        'oss-contributions': 'OSS Contributions',
+      };
+
+      function getGa4VariantParams() {
+        return {
+          pid: currentPid || activeVariantMeta.pid || '',
+          variant_name: activeVariantMeta.name || '',
+        };
+      }
+
+      function sendGa4Event(eventName, params, options) {
+        if (typeof window.gtag !== 'function') {
+          return;
+        }
+
+        try {
+          var eventParams = Object.assign({}, getGa4VariantParams(), params || {});
+          if (options && options.transport_type === 'beacon') {
+            window.gtag('event', eventName, eventParams, { transport_type: 'beacon' });
+          } else {
+            window.gtag('event', eventName, eventParams);
+          }
+        } catch (error) {
+          // ignore GA4 errors
+        }
+      }
+
+      function getGa4SectionName(sectionId) {
+        return GA4_SECTION_NAMES[sectionId] || sectionId || '';
+      }
+
+      function resolveGa4SectionContext(element) {
+        if (!element || !element.closest) {
+          return { section_id: '', section_name: '' };
+        }
+
+        var section = element.closest('section[id]');
+        if (section && section.id) {
+          return {
+            section_id: section.id,
+            section_name: getGa4SectionName(section.id),
+          };
+        }
+
+        if (element.closest('#oss-contributions')) {
+          return {
+            section_id: 'oss-contributions',
+            section_name: getGa4SectionName('oss-contributions'),
+          };
+        }
+
+        return { section_id: '', section_name: '' };
+      }
+
+      function getGa4LinkLabel(link) {
+        if (!link) {
+          return '';
+        }
+
+        var label = (link.getAttribute('aria-label') || link.getAttribute('title') || '').trim();
+        if (!label) {
+          label = (link.textContent || '').replace(/\s+/g, ' ').trim();
+        }
+
+        return label.slice(0, 120);
+      }
+
+      function getGa4TrackedSections() {
+        var sections = Array.prototype.slice.call(document.querySelectorAll('main section[id]'));
+        var ossPanel = document.getElementById('oss-contributions');
+        if (ossPanel) {
+          sections.push(ossPanel);
+        }
+        return sections;
+      }
+
+      function initGa4EngagementTracking() {
+        if (typeof window.gtag !== 'function') {
+          return;
+        }
+
+        var scrollThresholds = [25, 50, 75, 90, 100];
+        var firedScrollDepths = {};
+        var firedSectionViews = {};
+        var visibleSections = {};
+        var sectionEngagementSeconds = {};
+        var engagementTicker = null;
+
+        function markSectionVisible(sectionKey) {
+          visibleSections[sectionKey] = true;
+          if (!sectionEngagementSeconds[sectionKey]) {
+            sectionEngagementSeconds[sectionKey] = 0;
+          }
+        }
+
+        function markSectionHidden(sectionKey) {
+          delete visibleSections[sectionKey];
+        }
+
+        function sectionKeyForElement(target) {
+          if (!target || !target.id) {
+            return '';
+          }
+          return target.id;
+        }
+
+        function tickSectionEngagement() {
+          if (document.visibilityState !== 'visible') {
+            return;
+          }
+
+          Object.keys(visibleSections).forEach(function(sectionKey) {
+            if (!visibleSections[sectionKey]) {
+              return;
+            }
+            sectionEngagementSeconds[sectionKey] = (sectionEngagementSeconds[sectionKey] || 0) + 1;
+          });
+        }
+
+        function flushSectionEngagement(useBeacon) {
+          var transport = useBeacon ? { transport_type: 'beacon' } : undefined;
+          Object.keys(sectionEngagementSeconds).forEach(function(sectionKey) {
+            var seconds = sectionEngagementSeconds[sectionKey] || 0;
+            if (seconds < 1) {
+              return;
+            }
+
+            sendGa4Event('section_engagement', {
+              section_id: sectionKey,
+              section_name: getGa4SectionName(sectionKey),
+              engagement_time_sec: seconds,
+            }, transport);
+
+            sectionEngagementSeconds[sectionKey] = 0;
+          });
+        }
+
+        var scrollDepthRaf = 0;
+        function measureScrollDepth() {
+          scrollDepthRaf = 0;
+          var doc = document.documentElement;
+          var scrollHeight = Math.max(doc.scrollHeight, doc.offsetHeight);
+          var viewport = window.innerHeight || doc.clientHeight || 0;
+          var maxScroll = Math.max(scrollHeight - viewport, 1);
+          var scrolled = window.scrollY || doc.scrollTop || 0;
+          var depthPercent = Math.min(100, Math.round(((scrolled + viewport) / scrollHeight) * 100));
+
+          scrollThresholds.forEach(function(threshold) {
+            if (depthPercent >= threshold && !firedScrollDepths[threshold]) {
+              firedScrollDepths[threshold] = true;
+              sendGa4Event('scroll_depth', { scroll_percent: threshold });
+            }
+          });
+        }
+
+        window.addEventListener('scroll', function() {
+          if (!scrollDepthRaf) {
+            scrollDepthRaf = window.requestAnimationFrame(measureScrollDepth);
+          }
+        }, { passive: true });
+        measureScrollDepth();
+
+        if ('IntersectionObserver' in window) {
+          var sectionObserver = new IntersectionObserver(function(entries) {
+            entries.forEach(function(entry) {
+              var sectionKey = sectionKeyForElement(entry.target);
+              if (!sectionKey) {
+                return;
+              }
+
+              if (entry.isIntersecting && entry.intersectionRatio >= 0.35) {
+                markSectionVisible(sectionKey);
+                if (!firedSectionViews[sectionKey]) {
+                  firedSectionViews[sectionKey] = true;
+                  sendGa4Event('section_view', {
+                    section_id: sectionKey,
+                    section_name: getGa4SectionName(sectionKey),
+                  });
+                }
+              } else if (!entry.isIntersecting || entry.intersectionRatio < 0.35) {
+                markSectionHidden(sectionKey);
+              }
+            });
+          }, { threshold: [0, 0.2, 0.35, 0.5, 0.75, 1] });
+
+          getGa4TrackedSections().forEach(function(sectionNode) {
+            sectionObserver.observe(sectionNode);
+          });
+        }
+
+        if (!engagementTicker) {
+          engagementTicker = window.setInterval(tickSectionEngagement, 1000);
+        }
+
+        document.addEventListener('visibilitychange', function() {
+          if (document.visibilityState === 'hidden') {
+            flushSectionEngagement(true);
+          }
+        });
+
+        window.addEventListener('pagehide', function() {
+          flushSectionEngagement(true);
+        });
+
+        document.addEventListener('click', function(event) {
+          var link = event.target && event.target.closest ? event.target.closest('a[href]') : null;
+          if (!link) {
+            return;
+          }
+
+          if (link.hasAttribute('data-resume-download')) {
+            return;
+          }
+
+          var href = (link.getAttribute('href') || '').trim();
+          if (!href || href === '#') {
+            return;
+          }
+
+          var sectionContext = resolveGa4SectionContext(link);
+          var linkLabel = getGa4LinkLabel(link);
+          var linkUrl = link.href || href;
+
+          if (href.charAt(0) === '#') {
+            var hashTarget = href.slice(1);
+            sendGa4Event('nav_click', {
+              section_id: hashTarget || sectionContext.section_id,
+              link_label: linkLabel,
+            });
+            return;
+          }
+
+          var isContactLink = /^(mailto:|tel:|sms:)/i.test(href) ||
+            /wa\.me|whatsapp\.com|api\.whatsapp\.com/i.test(href);
+
+          if (isContactLink) {
+            sendGa4Event('contact_click', {
+              link_label: linkLabel,
+              link_url: linkUrl,
+              section_id: sectionContext.section_id,
+            });
+            return;
+          }
+
+          var portfolioRoot = link.closest('#portfolio, [data-portfolio-track], .portfolio-section');
+          var ossRoot = link.closest('#oss-contributions');
+          var isProjectLink = false;
+
+          if (portfolioRoot) {
+            var portfolioCard = link.closest('.portfolio-card');
+            var projectName = '';
+            if (portfolioCard) {
+              var titleNode = portfolioCard.querySelector('h3');
+              projectName = titleNode ? titleNode.textContent.trim() : '';
+            }
+
+            isProjectLink = link.classList.contains('portfolio-link') ||
+              !!portfolioCard ||
+              /github\.com|gitlab\.com/i.test(href);
+
+            if (isProjectLink) {
+              sendGa4Event('project_click', {
+                project_name: projectName || linkLabel,
+                link_label: linkLabel,
+                link_url: linkUrl,
+                section_id: sectionContext.section_id || 'portfolio',
+              });
+              return;
+            }
+          }
+
+          if (ossRoot) {
+            var ossRow = link.closest('tr');
+            var ossProjectName = linkLabel;
+            if (ossRow) {
+              var ossProjectCell = ossRow.querySelector('.devstats-oss-project');
+              if (ossProjectCell) {
+                ossProjectName = ossProjectCell.textContent.trim() || ossProjectName;
+              }
+            }
+
+            sendGa4Event('project_click', {
+              project_name: ossProjectName,
+              link_label: linkLabel,
+              link_url: linkUrl,
+              section_id: 'oss-contributions',
+            });
+            return;
+          }
+
+          if (/^https?:\/\//i.test(href) && link.target === '_blank') {
+            sendGa4Event('outbound_click', {
+              link_label: linkLabel,
+              link_url: linkUrl,
+              section_id: sectionContext.section_id,
+            });
+          }
+        }, true);
+      }
+
+      initGa4EngagementTracking();
+
       function sanitizePid(value) {
         var normalized = String(value || '').trim().toLowerCase();
         if (!normalized) {
