@@ -1416,6 +1416,38 @@
         });
       }
 
+      function forwardAnalyticsToGa4(payload) {
+        if (typeof window.gtag !== 'function') {
+          return;
+        }
+
+        try {
+          var eventType = payload && payload.event_type;
+          if (!eventType) {
+            return;
+          }
+
+          var gaParams = {
+            pid: payload.pid || '',
+            variant_name: payload.variant_name || '',
+          };
+
+          if (eventType === 'page_view') {
+            window.gtag('event', 'resume_page_view', gaParams);
+            return;
+          }
+
+          if (eventType === 'pdf_click') {
+            window.gtag('event', 'file_download', Object.assign({}, gaParams, {
+              file_name: 'resume.pdf',
+              link_url: window.location.href,
+            }));
+          }
+        } catch (error) {
+          // ignore GA4 errors
+        }
+      }
+
       function postAnalyticsEvent(payload) {
         try {
           fetch(apiBase + '/resume/analytics/event', {
@@ -1432,6 +1464,8 @@
         } catch (error) {
           // ignore analytics errors
         }
+
+        forwardAnalyticsToGa4(payload);
       }
 
       function sendVariantAnalyticsPageView(variantMeta) {
