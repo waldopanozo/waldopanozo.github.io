@@ -2,7 +2,7 @@
     "profile": {
         "name": "Waldo Miguel Panozo",
         "headline": "Senior Software Engineer",
-        "summary": "Senior Software Engineer with 15+ years designing high-impact solutions with PHP, Java, JavaScript, and REST services. I love driving measurable results through clean architecture, modern frameworks, and collaborative leadership—whether remotely or on-site.",
+        "summary": "Senior Software Engineer with 15+ years shipping production systems end to end. I currently build for RevolutionParts, a US/Canada parts-commerce platform the company reports reaches 16M+ monthly shoppers, with $664M+ in dealer online parts sales in 2025. I work across TypeScript, React, PHP, Node.js, and Java, with outcomes such as +13.7% GMV and a vehicle-search launch for SEMA 2025.",
         "location": "Asunción, Paraguay (GMT-3)",
         "availability": [
             "Remote Work",
@@ -14,26 +14,31 @@
                 "value": "15+"
             },
             {
-                "label": "Transactions/Year",
-                "value": "20M+"
+                "label": "Monthly Shoppers",
+                "value": "16M+"
             },
             {
-                "label": "Active Users",
-                "value": "90K+"
+                "label": "2025 Parts Sales",
+                "value": "$664M+"
             },
             {
-                "label": "Productivity Gain",
-                "value": "70%"
+                "label": "GMV Lift",
+                "value": "+13.7%"
             }
         ]
     },
     "about": {
-        "bio": "I'm Waldo M. Panozo, a Senior Software Engineer with 15+ years of experience designing and scaling products with PHP, Java, JavaScript, and modern REST architectures.",
+        "bio": "I'm Waldo M. Panozo, a Senior Software Engineer with 15+ years shipping production systems end to end. I currently contribute to RevolutionParts, whose platform the company reports reaches 16M+ monthly shoppers across the US and Canada, alongside TypeScript/React interfaces, APIs, and reliability work.",
         "achievements": [
             {
                 "title": "Vehicle Search Launch",
                 "description": "Led the delivery of a multi-tenant vehicle search experience highlighted at SEMA 2025.",
                 "icon": "fa-car"
+            },
+            {
+                "title": "16M+ Monthly Shoppers",
+                "description": "Contribute to the RevolutionParts parts-commerce platform, which the company reports reaches 16M+ monthly shoppers, 3,000+ dealers, and $664M+ in dealer online parts sales in 2025.",
+                "icon": "fa-users"
             },
             {
                 "title": "+70% Productivity",
@@ -135,6 +140,7 @@
                     "period": "December 2023 – Present",
                     "highlights": [
                         "Launched a new multi-tenant vehicle search experience showcased at SEMA 2025.",
+                        "Ship storefront, checkout, and search work for a US/Canada parts-commerce platform that RevolutionParts reports serves 16M+ monthly shoppers and 3,000+ dealers, with $664M+ in dealer online parts sales in 2025.",
                         "Improved GMV conversions by 13.7% through SEO and analytics instrumentation.",
                         "Won 1st place at Hackoween 2026 with cost-reduction levers across AWS, Cloudflare, and Datadog, delivering six-figure annual infrastructure savings after a production rollout coordinated across six teams; also Overall + People's Choice winner (Q2 2025) and 2nd place (AI-migo 2026).",
                         "Delivered 530+ pull requests (420+ merged) across 18 repositories spanning the webstore, checkout, shared PHP libraries, batch jobs, and Terraform infrastructure.",
